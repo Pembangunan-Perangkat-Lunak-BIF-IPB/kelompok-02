@@ -10,6 +10,14 @@ import { StatusFooter } from './StatusFooter';
 import type { PipelineStep, StepStatus } from './types';
 import apiClient from '../../api/client';
 
+interface BackendStageItem {
+  key: string;
+  label?: string;
+  status?: string;
+  duration?: string;
+  detail?: string;
+}
+
 const DEFAULT_STAGES: PipelineStep[] = [
   { id: 1, title: 'Upload & Validasi Format', status: 'queued' },
   { id: 2, title: 'Kontrol Kualitas Genomik (QC)', status: 'queued' },
@@ -83,7 +91,6 @@ export const StatusAnalisisPage: React.FC = () => {
   // Fetch Status Real-time dari Backend saat ada job aktif
   useEffect(() => {
     if (!hasJob || !cleanJobId) {
-      setIsBackendConnected(null);
       return;
     }
 
@@ -119,13 +126,13 @@ export const StatusAnalisisPage: React.FC = () => {
           if (isSubscribed && logRes.data) {
             setJobLog(String(logRes.data));
           }
-        } catch (_) {
+        } catch {
           // Log mungkin sedang dalam proses inisialisasi
         }
 
         // Petakan array stages dari backend ke PipelineStep[]
         if (Array.isArray(data.stages) && data.stages.length > 0) {
-          const mapped: PipelineStep[] = data.stages.map((st: any, idx: number) => {
+          const mapped: PipelineStep[] = (data.stages as BackendStageItem[]).map((st, idx) => {
             const stUpper = (st.status || '').toUpperCase();
             let status: StepStatus = 'queued';
             if (stUpper === 'SUCCESS') status = 'completed';
@@ -159,9 +166,10 @@ export const StatusAnalisisPage: React.FC = () => {
         if (!hasCompleted && !hasFailed && isSubscribed) {
           pollTimerRef.current = window.setTimeout(fetchStatus, 3000);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isSubscribed) return;
-        if (err.response?.status === 404) {
+        const axiosErr = err as { response?: { status?: number } };
+        if (axiosErr.response?.status === 404) {
           setIsBackendConnected(true);
           setNotFound(true);
           setErrorMessage(`Result ID #${cleanJobId} tidak ditemukan pada server database.`);

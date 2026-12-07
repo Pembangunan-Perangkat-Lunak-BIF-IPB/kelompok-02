@@ -179,10 +179,33 @@ def get_job_results(result_id: str, db: Session = Depends(get_db)):
         import pandas as pd
         top_snps = pd.read_csv(top_csv_path).to_dict(orient="records")
 
+    m_eff = None
+    prune_file = os.path.join(job_dir, "qc_pruned.prune.in")
+    bim_file = os.path.join(job_dir, "qc_clean.bim")
+    if os.path.exists(prune_file):
+        with open(prune_file, "r") as pf:
+            m_eff = sum(1 for line in pf if line.strip())
+    elif os.path.exists(bim_file):
+        with open(bim_file, "r") as bf:
+            m_eff = sum(1 for line in bf if line.strip())
+
+    if m_eff and m_eff > 0:
+        sig_threshold = 0.05 / m_eff
+        suggestive_threshold = 1.0 / m_eff
+    else:
+        m_eff = None
+        sig_threshold = 5e-8
+        suggestive_threshold = 1e-5
+
     return {
         "result_id": analysis.result_id,
         "status": analysis.status.value,
         "parameters": analysis.parameters,
+        "thresholds": {
+            "m_eff": m_eff,
+            "sig_threshold": sig_threshold,
+            "suggestive_threshold": suggestive_threshold,
+        },
         "summary": {"top_snps": top_snps},
         "downloads": {
             "summary_csv": f"/api/v1/jobs/{result_id}/download/summary_csv",

@@ -21,6 +21,11 @@ function DnaModel({ isPipelinePage }: { isPipelinePage: boolean }) {
     const group = new THREE.Group()
     const dirs: THREE.Vector3[] = []
     const rots: THREE.Vector3[] = []
+    let seed = 1337
+    const nextRand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0
+      return seed / 4294967296
+    }
 
     try {
       scene.updateMatrixWorld(true)
@@ -94,17 +99,17 @@ function DnaModel({ isPipelinePage }: { isPipelinePage: boolean }) {
             group.add(subMesh)
 
             const dir = new THREE.Vector3(
-              (Math.random() - 0.5) * 45,
-              (Math.random() - 0.5) * 45,
-              (Math.random() - 0.5) * 45
+              (nextRand() - 0.5) * 45,
+              (nextRand() - 0.5) * 45,
+              (nextRand() - 0.5) * 45
             )
             dirs.push(dir)
 
             rots.push(
               new THREE.Vector3(
-                (Math.random() - 0.5) * 3,
-                (Math.random() - 0.5) * 3,
-                (Math.random() - 0.5) * 3
+                (nextRand() - 0.5) * 3,
+                (nextRand() - 0.5) * 3,
+                (nextRand() - 0.5) * 3
               )
             )
           }

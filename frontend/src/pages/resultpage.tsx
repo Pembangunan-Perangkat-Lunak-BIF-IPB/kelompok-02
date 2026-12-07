@@ -37,8 +37,14 @@ interface ResultsResponse {
   parameters?: {
     maf?: number;
     call_rate?: number;
+    call_rate_ind?: number;
     num_pcs?: number;
     pheno_name?: string | null;
+  };
+  thresholds?: {
+    m_eff?: number | null;
+    sig_threshold?: number;
+    suggestive_threshold?: number;
   };
   summary: {
     top_snps: TopSnp[];
@@ -103,7 +109,6 @@ export default function ResultPage() {
 
   useEffect(() => {
     if (!hasJob || !cleanJobId) {
-      setLoading(false);
       return;
     }
 
@@ -115,9 +120,10 @@ export default function ResultPage() {
         const response = await apiClient.get<ResultsResponse>(`/api/v1/jobs/${cleanJobId}/results`);
         if (!isMounted) return;
         setData(response.data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isMounted) return;
-        const msg = err.response?.data?.detail || 'Gagal memuat hasil analisis dari server Backend.';
+        const axiosErr = err as { response?: { data?: { detail?: string } } };
+        const msg = axiosErr.response?.data?.detail || 'Gagal memuat hasil analisis dari server Backend.';
         setError(msg);
       } finally {
         if (isMounted) setLoading(false);
@@ -371,8 +377,13 @@ export default function ResultPage() {
                           MAF: <strong>{data.parameters.maf ?? 0.05}</strong>
                         </span>
                         <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg font-medium border border-slate-200">
-                          Call Rate: <strong>{typeof data.parameters.call_rate === 'number' && data.parameters.call_rate <= 1 ? `${(data.parameters.call_rate * 100).toFixed(0)}%` : data.parameters.call_rate}</strong>
+                          Call Rate SNP: <strong>{typeof data.parameters.call_rate === 'number' && data.parameters.call_rate <= 1 ? `${(data.parameters.call_rate * 100).toFixed(0)}%` : data.parameters.call_rate}</strong>
                         </span>
+                        {data.parameters.call_rate_ind !== undefined && (
+                          <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg font-medium border border-slate-200">
+                            Call Rate Ind: <strong>{typeof data.parameters.call_rate_ind === 'number' && data.parameters.call_rate_ind <= 1 ? `${(data.parameters.call_rate_ind * 100).toFixed(0)}%` : data.parameters.call_rate_ind}</strong>
+                          </span>
+                        )}
                         <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg font-medium border border-slate-200">
                           PCs: <strong>{data.parameters.num_pcs ?? 10}</strong>
                         </span>
@@ -464,11 +475,30 @@ export default function ResultPage() {
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-3 border-t border-slate-100">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-[#FBB034]" />
-                      <span>Ambang Batas Signifikansi Genomik: <strong>5 × 10⁻⁸</strong></span>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-red-600" />
+                        <span>
+                          Ambang Signifikan:{' '}
+                          <strong>
+                            {data.thresholds?.sig_threshold
+                              ? data.thresholds.sig_threshold.toExponential(2)
+                              : '5 × 10⁻⁸'}
+                          </strong>
+                        </span>
+                      </div>
+                      {data.thresholds?.suggestive_threshold && (
+                        <div className="flex items-center gap-1.5">
+                          <span className="h-2 w-2 rounded-full bg-blue-600" />
+                          <span>
+                            Sugestif: <strong>{data.thresholds.suggestive_threshold.toExponential(2)}</strong>
+                          </span>
+                        </div>
+                      )}
                     </div>
-                    <span className="font-mono text-[11px] text-slate-400">PLINK 2.0 GLM Engine</span>
+                    <span className="font-mono text-[11px] text-slate-400">
+                      {data.thresholds?.m_eff ? `M_eff: ${data.thresholds.m_eff.toLocaleString('id-ID')} | ` : ''}PLINK 2.0 GLM Engine
+                    </span>
                   </div>
                 </div>
 
@@ -573,7 +603,8 @@ export default function ResultPage() {
                           </tr>
                         ) : (
                           filteredSnps.slice(0, 10).map((snp, index) => {
-                            const isHighlySignificant = snp.p_value < 5e-8;
+                            const sigThreshold = data.thresholds?.sig_threshold ?? 5e-8;
+                            const isHighlySignificant = snp.p_value <= sigThreshold;
                             return (
                               <tr key={snp.snp_id || index} className="hover:bg-slate-50/70 transition-colors">
                                 <td className="py-3.5 px-4 font-mono text-slate-400">{index + 1}</td>
