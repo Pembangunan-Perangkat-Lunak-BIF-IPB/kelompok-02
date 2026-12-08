@@ -7,15 +7,6 @@ from app.services.job_logger import log_job
 load_dotenv()
 PLINK = os.getenv("PLINK2_PATH", "plink2")
 
-import os
-import subprocess
-from fastapi import HTTPException
-from dotenv import load_dotenv
-from app.services.job_logger import log_job
-
-load_dotenv()
-PLINK = os.getenv("PLINK2_PATH", "plink2")
-
 def run_quality_control(
     genotype_input: str,
     keep_samples_path: str,

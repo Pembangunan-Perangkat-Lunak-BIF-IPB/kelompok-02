@@ -25,7 +25,7 @@ def validate_and_save_files(
             detail=f"Format berkas fenotipe ditolak: '{getattr(csv_file, 'filename', '')}'. Sistem hanya menerima berkas berekstensi .csv"
         )
 
-    csv_path = os.path.join(job_dir, csv_file.filename)
+    csv_path = os.path.join(job_dir, os.path.basename(csv_file.filename))
     with open(csv_path, "wb") as buffer:
         shutil.copyfileobj(csv_file.file, buffer)
 
@@ -48,9 +48,9 @@ def validate_and_save_files(
         if not fam_file.filename.lower().endswith(".fam"):
             raise HTTPException(status_code=400, detail=f"Berkas fam ditolak: '{fam_file.filename}' harus berakhiran .fam")
 
-        bed_path = os.path.join(job_dir, bed_file.filename)
-        bim_path = os.path.join(job_dir, bim_file.filename)
-        fam_path = os.path.join(job_dir, fam_file.filename)
+        bed_path = os.path.join(job_dir, os.path.basename(bed_file.filename))
+        bim_path = os.path.join(job_dir, os.path.basename(bim_file.filename))
+        fam_path = os.path.join(job_dir, os.path.basename(fam_file.filename))
 
         with open(bed_path, "wb") as buf:
             shutil.copyfileobj(bed_file.file, buf)
@@ -73,7 +73,7 @@ def validate_and_save_files(
         }
 
     # Jika input berupa VCF
-    vcf_filename = vcf_file.filename
+    vcf_filename = os.path.basename(vcf_file.filename)
     vcf_path = os.path.join(job_dir, vcf_filename)
     with open(vcf_path, "wb") as buffer:
         shutil.copyfileobj(vcf_file.file, buffer)
@@ -85,6 +85,8 @@ def validate_and_save_files(
             first_line = f.readline()
             if not first_line.startswith("##fileformat=VCF"):
                 raise HTTPException(status_code=400, detail="Header berkas VCF tidak valid (harus diawali ##fileformat=VCF)")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Gagal membaca berkas VCF: {str(e)}")
 

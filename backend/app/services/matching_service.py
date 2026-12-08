@@ -4,12 +4,6 @@ import pandas as pd
 from fastapi import HTTPException
 from app.services.job_logger import log_job
 
-import os
-import gzip
-import pandas as pd
-from fastapi import HTTPException
-from app.services.job_logger import log_job
-
 def run_sample_matching(genotype_input: str, csv_path: str, job_dir: str, genotype_type: str = "vcf") -> tuple[str, str]:
     """
     Pencocokan ID sampel antara berkas genotipe (VCF atau PLINK .fam) dan CSV fenotipe.
